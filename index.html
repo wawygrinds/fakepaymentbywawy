@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — NovaDrop</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f6f3;
+  --surface:#ffffff;
+  --border:#e8e6e1;
+  --text:#1a1a1a;
+  --muted:#888880;
+  --accent:#1a1a1a;
+  --blue:#2563eb;
+  --green:#16a34a;
+  --radius:12px;
+}
+body{background:var(--bg);min-height:100vh;font-family:'Inter',sans-serif;color:var(--text)}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.nav-logo{font-size:20px;font-weight:700;letter-spacing:-1px;color:var(--text)}
+.nav-logo span{color:var(--blue)}
+.nav-steps{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.nav-steps .step{display:flex;align-items:center;gap:5px}
+.nav-steps .step.active{color:var(--text);font-weight:500}
+.nav-steps .sep{opacity:.3}
+.nav-secure{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+
+/* LAYOUT */
+.checkout{display:grid;grid-template-columns:1fr 480px;min-height:calc(100vh - 60px)}
+
+/* LEFT — order summary */
+.order-side{background:var(--bg);padding:3rem 3rem 3rem 4rem;border-right:1px solid var(--border)}
+.order-label{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem}
+.product-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.5rem}
+.product-img{width:100%;height:180px;object-fit:cover;background:linear-gradient(135deg,#e8e4ff 0%,#d4eaff 50%,#e8f5e9 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.product-img-art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.product-details{padding:1.1rem 1.25rem}
+.product-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:3px}
+.product-desc{font-size:13px;color:var(--muted);line-height:1.5}
+.product-badge{display:inline-flex;align-items:center;gap:5px;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;margin-top:8px;border:1px solid #bbf7d0}
+
+.summary-rows{display:flex;flex-direction:column;gap:0}
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.summary-row:last-child{border-bottom:none}
+.summary-row.total{font-size:16px;font-weight:600;padding-top:14px}
+.summary-row span:first-child{color:var(--muted)}
+.summary-row.total span:first-child{color:var(--text)}
+.discount-badge{background:#fef9c3;color:#854d0e;font-size:11px;padding:2px 7px;border-radius:20px;border:1px solid #fef08a;font-weight:500}
+
+.trust-row{display:flex;align-items:center;gap:1rem;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.trust-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+
+/* RIGHT — payment */
+.pay-side{background:var(--surface);padding:3rem 4rem 3rem 3rem;display:flex;flex-direction:column;gap:1.5rem}
+.pay-heading{font-size:18px;font-weight:600;color:var(--text)}
+.pay-subhead{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* CARD */
+.card-scene{width:100%;height:195px;perspective:1200px}
+.card-flip{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,0,.2,1)}
+.card-flip.flipped{transform:rotateY(180deg)}
+.card-face{position:absolute;width:100%;height:100%;border-radius:16px;backface-visibility:hidden;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.08)}
+
+.card-front{background:linear-gradient(135deg,#1e1b4b 0%,#312e81 40%,#1d4ed8 100%)}
+.cfi{padding:1.3rem 1.5rem;height:100%;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.c-shine{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1) 0%,transparent 45%,rgba(255,255,255,.03) 100%);pointer-events:none;z-index:1}
+.c-orb{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.35) 0%,transparent 70%);top:-70px;right:-50px;pointer-events:none}
+.c-orb2{position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.05) 0%,transparent 70%);bottom:-40px;left:-20px;pointer-events:none}
+.c-top{display:flex;align-items:flex-start;justify-content:space-between;position:relative;z-index:2}
+.chip{width:38px;height:28px;background:linear-gradient(135deg,#d4af37,#f5e06e 40%,#a87c1e);border-radius:5px;position:relative;overflow:hidden}
+.chip::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(0,0,0,.2)}
+.chip::after{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(0,0,0,.2)}
+.chip-in{position:absolute;top:3px;left:3px;right:3px;bottom:3px;border:1px solid rgba(0,0,0,.15);border-radius:3px}
+.chip-col{display:flex;flex-direction:column;gap:5px}
+.nfc-svg{width:18px;height:18px;opacity:.5}
+.c-num{font-family:'Space Mono',monospace;font-size:17px;letter-spacing:2.5px;color:rgba(255,255,255,.93);text-shadow:0 1px 3px rgba(0,0,0,.3);position:relative;z-index:2}
+.c-foot{display:flex;justify-content:space-between;align-items:flex-end;position:relative;z-index:2}
+.c-lbl{font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.38);margin-bottom:3px}
+.c-val{font-family:'Space Mono',monospace;font-size:12px;color:rgba(255,255,255,.9);letter-spacing:.5px}
+
+.card-back{transform:rotateY(180deg);background:linear-gradient(135deg,#1d4ed8 0%,#312e81 50%,#1e1b4b 100%)}
+.mag{height:46px;background:#0a0a14;margin-top:24px}
+.holo{height:11px;background:linear-gradient(90deg,#ff006655,#ff980055,#ffff0055,#00ff8855,#0088ff55,#8800ff55,#ff006655);margin:5px 1.4rem 0;border-radius:2px}
+.back-body{padding:.75rem 1.4rem;display:flex;flex-direction:column;gap:8px}
+.sig-row{display:flex;align-items:center;gap:10px}
+.sig-strip{flex:1;height:34px;background:repeating-linear-gradient(90deg,#ede8df 0,#ede8df 3px,#fff 3px,#fff 6px);border-radius:3px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+.sig-text{font-size:8px;color:#999;font-style:italic}
+.cvv-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}
+.cvv-lbl{font-size:8px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:1px}
+.cvv-box{background:rgba(255,255,255,.93);color:#1e1b4b;border-radius:4px;padding:4px 12px;font-family:'Space Mono',monospace;font-size:14px;letter-spacing:5px;font-weight:700;text-align:center;min-width:64px}
+.back-foot{display:flex;justify-content:space-between;align-items:flex-end}
+.bank-txt{font-size:8px;color:rgba(255,255,255,.18);line-height:1.7}
+
+/* FORM */
+.section-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem}
+.f-group{margin-bottom:.85rem}
+.f-lbl{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:5px}
+.f-inp{width:100%;background:#fafaf9;border:1.5px solid var(--border);border-radius:9px;padding:11px 13px;font-family:'Space Mono',monospace;font-size:14px;color:var(--text);outline:none;transition:border-color .2s,background .2s}
+.f-inp:focus{border-color:var(--blue);background:#fff}
+.f-inp::placeholder{color:#c8c6c0}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.pay-btn{width:100%;padding:14px;background:var(--text);color:#fff;border:none;border-radius:10px;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:.2px}
+.pay-btn:hover{background:#333}
+.pay-btn:active{transform:scale(.99)}
+.secure-note{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:.6rem;font-size:11px;color:#aaa}
+.card-logos{display:flex;align-items:center;gap:6px;margin-bottom:1rem}
+.card-logo-pill{background:#f4f3f0;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:#555;letter-spacing:.5px}
+.card-logo-mc{display:flex;align-items:center;gap:0;padding:4px 8px}
+
+/* Settings toggle — subtle gear in corner */
+.settings-toggle{position:fixed;bottom:1.5rem;right:1.5rem;z-index:50;background:var(--text);color:#fff;border:none;width:42px;height:42px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:background .2s,transform .2s}
+.settings-toggle:hover{background:#333;transform:rotate(30deg)}
+.settings-toggle svg{width:18px;height:18px}
+
+/* Settings drawer */
+.settings-drawer{position:fixed;bottom:0;right:0;width:360px;background:#1a1a22;border-radius:20px 20px 0 0;padding:1.5rem;z-index:200;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);box-shadow:0 -8px 40px rgba(0,0,0,.4)}
+.settings-drawer.open{transform:translateY(0)}
+.drawer-handle{width:36px;height:4px;background:#333;border-radius:2px;margin:0 auto 1.25rem;cursor:pointer}
+.drawer-title{font-size:13px;font-weight:600;color:#fff;letter-spacing:1px;text-transform:uppercase;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between}
+.drawer-close{background:none;border:none;color:#555;cursor:pointer;font-size:20px;line-height:1;transition:color .15s}
+.drawer-close:hover{color:#fff}
+.d-group{margin-bottom:.9rem}
+.d-label{font-size:11px;font-weight:500;color:#666;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px}
+.d-input{width:100%;background:#0e0e14;border:1px solid #2a2a38;border-radius:8px;padding:9px 12px;font-family:'Inter',sans-serif;font-size:14px;color:#fff;outline:none;transition:border-color .2s}
+.d-input:focus{border-color:#378ADD}
+.card-type-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ct-btn{background:#0e0e14;border:1px solid #2a2a38;border-radius:10px;padding:9px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s}
+.ct-btn.active{border-color:#378ADD;background:#0f1e30}
+.ct-btn span{font-size:11px;font-weight:500;color:#666}
+.ct-btn.active span{color:#fff}
+.logo-visa-s{font-family:'Inter',sans-serif;font-weight:800;font-size:16px;color:#1a6ebf;letter-spacing:-1px;font-style:italic}
+.logo-mc-s{position:relative;width:32px;height:20px}
+.logo-mc-s .ml{width:20px;height:20px;border-radius:50%;background:#eb001b;position:absolute;left:0}
+.logo-mc-s .mr{width:20px;height:20px;border-radius:50%;background:#f79e1b;position:absolute;right:0}
+.logo-mc-s .mm{width:20px;height:20px;border-radius:50%;background:#ff5f00;opacity:.85;position:absolute;left:6px}
+.apply-btn{width:100%;padding:11px;background:linear-gradient(135deg,#378ADD,#1a5fa8);color:#fff;border:none;border-radius:9px;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:.5rem;transition:opacity .2s}
+.apply-btn:hover{opacity:.87}
+.drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150}
+.drawer-overlay.open{display:block}
+
+/* SUCCESS */
+.success-overlay{display:none;position:fixed;inset:0;background:rgba(247,246,243,.97);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:1.1rem}
+.success-overlay.show{display:flex}
+.success-check{width:68px;height:68px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center}
+.success-h{font-size:22px;font-weight:700;color:var(--text)}
+.success-s{font-size:14px;color:var(--muted)}
+.success-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1.25rem 2rem;text-align:center;min-width:280px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.success-box p{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.success-box h3{font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--text)}
+.success-box .prod{margin-top:.75rem;font-size:14px;color:var(--muted)}
+.success-back{background:#fff;border:1.5px solid var(--border);color:var(--muted);border-radius:9px;padding:10px 24px;font-family:'Inter',sans-serif;font-size:14px;cursor:pointer;transition:all .2s;margin-top:.25rem}
+.success-back:hover{border-color:var(--text);color:var(--text)}
+
+@media(max-width:860px){
+  .checkout{grid-template-columns:1fr}
+  .order-side{padding:2rem}
+  .pay-side{padding:2rem}
+  .product-img{height:140px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo" id="navLogo">Nova<span>Drop</span></div>
+  <div class="nav-steps">
+    <div class="step">Cart</div>
+    <div class="sep">›</div>
+    <div class="step">Information</div>
+    <div class="sep">›</div>
+    <div class="step active">Payment</div>
+  </div>
+  <div class="nav-secure">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5 4 9.7 9 11 5-1.3 9-6 9-11V7L12 2z"/></svg>
+    Secure checkout
+  </div>
+</nav>
+
+<!-- CHECKOUT -->
+<div class="checkout">
+
+  <!-- ORDER SUMMARY -->
+  <div class="order-side">
+    <div class="order-label">Order summary</div>
+
+    <div class="product-card">
+      <div class="product-img">
+        <div class="product-img-art">
+          <svg width="90" height="90" viewBox="0 0 90 90" fill="none">
+            <circle cx="45" cy="45" r="38" fill="rgba(99,102,241,.15)" stroke="rgba(99,102,241,.3)" stroke-width="1.5"/>
+            <circle cx="45" cy="45" r="26" fill="rgba(99,102,241,.2)" stroke="rgba(99,102,241,.4)" stroke-width="1.5"/>
+            <circle cx="45" cy="45" r="14" fill="rgba(99,102,241,.35)"/>
+            <path d="M36 45l6 6 12-12" stroke="rgba(99,102,241,.9)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="product-details">
+        <div class="product-title" id="prodTitle">Premium Subscription</div>
+        <div class="product-desc" id="prodDesc">Full access to all features, priority support &amp; unlimited usage. Billed monthly.</div>
+        <div class="product-badge">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Instant activation
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-rows">
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <span id="subtotalAmt">$49.00</span>
+      </div>
+      <div class="summary-row">
+        <span>Discount <span class="discount-badge" id="discBadge">SAVE10</span></span>
+        <span style="color:#16a34a" id="discAmt">-$4.90</span>
+      </div>
+      <div class="summary-row">
+        <span>Tax (0%)</span>
+        <span>$0.00</span>
+      </div>
+      <div class="summary-row total">
+        <span>Total</span>
+        <span id="totalAmt">$44.10</span>
+      </div>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5 4 9.7 9 11 5-1.3 9-6 9-11V7L12 2z"/></svg>
+        Secure &amp; encrypted
+      </div>
+      <div class="trust-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Instant delivery
+      </div>
+      <div class="trust-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        30-day guarantee
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT FORM -->
+  <div class="pay-side">
+    <div>
+      <div class="pay-heading">Pay with card</div>
+      <div class="pay-subhead">Your payment is protected with 256-bit SSL encryption</div>
+    </div>
+
+    <!-- 3D CARD -->
+    <div class="card-scene">
+      <div class="card-flip" id="cardFlip">
+        <div class="card-face card-front">
+          <div class="c-orb"></div><div class="c-orb2"></div><div class="c-shine"></div>
+          <div class="cfi">
+            <div class="c-top">
+              <div class="chip-col">
+                <div class="chip"><div class="chip-in"></div></div>
+                <svg class="nfc-svg" viewBox="0 0 24 24" fill="none">
+                  <path d="M5 12.5C7.5 10 10 8.5 12 8.5s4.5 1.5 7 4" stroke="rgba(255,255,255,.65)" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M7.5 15c1.2-1.2 2.7-2 4.5-2s3.3.8 4.5 2" stroke="rgba(255,255,255,.65)" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="12" cy="17.5" r="1" fill="rgba(255,255,255,.75)"/>
+                </svg>
+              </div>
+              <div id="cBrandF"><div style="font-family:'Inter',sans-serif;font-weight:900;font-size:24px;color:#fff;letter-spacing:-1.5px;font-style:italic;text-shadow:0 1px 4px rgba(0,0,0,.3)">VISA</div></div>
+            </div>
+            <div class="c-num" id="dispNum">••••&nbsp;&nbsp;••••&nbsp;&nbsp;••••&nbsp;&nbsp;••••</div>
+            <div class="c-foot">
+              <div><div class="c-lbl">Card holder</div><div class="c-val" id="dispName">FULL NAME</div></div>
+              <div style="text-align:right"><div class="c-lbl">Expires</div><div class="c-val" id="dispExp">MM/YY</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-face card-back">
+          <div class="mag"></div>
+          <div class="holo"></div>
+          <div class="back-body">
+            <div class="sig-row">
+              <div class="sig-strip"><div class="sig-text">Authorized Signature — Not Valid Unless Signed</div></div>
+              <div class="cvv-wrap">
+                <div class="cvv-lbl">CVV</div>
+                <div class="cvv-box" id="dispCvv">•••</div>
+              </div>
+            </div>
+            <div class="back-foot">
+              <div class="bank-txt">Property of Issuing Bank.<br>Return if found. 1-800-XXX-XXXX</div>
+              <div id="cBrandB" style="opacity:.6"><div style="font-family:'Inter',sans-serif;font-weight:900;font-size:17px;color:#fff;letter-spacing:-1px;font-style:italic">VISA</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCEPTED CARDS -->
+    <div>
+      <div class="section-label">Payment details</div>
+      <div class="card-logos">
+        <div class="card-logo-pill" id="acceptedBadge">VISA</div>
+        <div class="card-logo-pill" style="font-size:10px;color:#aaa;font-weight:400;border-color:transparent;background:none">accepted</div>
+      </div>
+    </div>
+
+    <!-- FORM -->
+    <div style="display:flex;flex-direction:column;gap:0">
+      <div class="f-group">
+        <label class="f-lbl">Card number</label>
+        <input class="f-inp" id="cardNum" type="text" inputmode="numeric" placeholder="1234  5678  9012  3456" maxlength="22">
+      </div>
+      <div class="f-group">
+        <label class="f-lbl">Cardholder name</label>
+        <input class="f-inp" id="cardName" type="text" placeholder="As printed on card">
+      </div>
+      <div class="f-row">
+        <div class="f-group">
+          <label class="f-lbl">Expiry</label>
+          <input class="f-inp" id="cardExp" type="text" inputmode="numeric" placeholder="MM / YY" maxlength="7">
+        </div>
+        <div class="f-group">
+          <label class="f-lbl">CVV / CVC</label>
+          <input class="f-inp" id="cardCvv" type="text" inputmode="numeric" placeholder="• • •" maxlength="4">
+        </div>
+      </div>
+    </div>
+
+    <button class="pay-btn" id="payBtn" onclick="handlePay()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+      <span id="payBtnText">Pay $44.10</span>
+    </button>
+    <div class="secure-note">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><path d="M12 2L3 7v6c0 5 4 9.7 9 11 5-1.3 9-6 9-11V7L12 2z"/></svg>
+      256-bit SSL &nbsp;·&nbsp; PCI DSS compliant &nbsp;·&nbsp; Encrypted transaction
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS TOGGLE -->
+<button class="settings-toggle" onclick="openDrawer()" title="Merchant settings">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+  </svg>
+</button>
+
+<!-- DRAWER OVERLAY -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<!-- SETTINGS DRAWER -->
+<div class="settings-drawer" id="settingsDrawer">
+  <div class="drawer-handle" onclick="closeDrawer()"></div>
+  <div class="drawer-title">
+    Merchant settings
+    <button class="drawer-close" onclick="closeDrawer()">×</button>
+  </div>
+
+  <div class="d-group">
+    <label class="d-label">Store name</label>
+    <input class="d-input" id="setStore" type="text" value="NovaDrop">
+  </div>
+  <div class="d-group">
+    <label class="d-label">Product name</label>
+    <input class="d-input" id="setProduct" type="text" value="Premium Subscription">
+  </div>
+  <div class="d-group">
+    <label class="d-label">Product description</label>
+    <input class="d-input" id="setDesc" type="text" value="Full access to all features, priority support &amp; unlimited usage. Billed monthly.">
+  </div>
+  <div class="d-group">
+    <label class="d-label">Price (USD)</label>
+    <input class="d-input" id="setAmount" type="number" value="49.00" step="0.01" min="0">
+  </div>
+  <div class="d-group">
+    <label class="d-label">Discount code label</label>
+    <input class="d-input" id="setDiscount" type="text" value="SAVE10" placeholder="e.g. PROMO20">
+  </div>
+  <div class="d-group">
+    <label class="d-label">Card type</label>
+    <div class="card-type-row">
+      <button class="ct-btn active" id="btnVisa" onclick="selectCard('visa')">
+        <div class="logo-visa-s">VISA</div><span>Visa</span>
+      </button>
+      <button class="ct-btn" id="btnMc" onclick="selectCard('mastercard')">
+        <div class="logo-mc-s"><div class="ml"></div><div class="mm"></div><div class="mr"></div></div>
+        <span>Mastercard</span>
+      </button>
+    </div>
+  </div>
+  <button class="apply-btn" onclick="applySettings()">Apply settings</button>
+</div>
+
+<!-- SUCCESS -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-check">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <div class="success-h">Payment confirmed!</div>
+  <div class="success-s">Your order has been processed successfully</div>
+  <div class="success-box">
+    <p>Amount charged</p>
+    <h3 id="successAmt">$44.10</h3>
+    <div class="prod" id="successProd">Premium Subscription</div>
+  </div>
+  <div style="font-size:12px;color:#aaa;text-align:center;max-width:260px">A confirmation receipt has been sent to your email address</div>
+  <button class="success-back" onclick="resetForm()">← Back to store</button>
+</div>
+
+<script>
+let activeCard='visa';
+
+function selectCard(t){
+  activeCard=t;
+  document.getElementById('btnVisa').classList.toggle('active',t==='visa');
+  document.getElementById('btnMc').classList.toggle('active',t==='mastercard');
+}
+
+function openDrawer(){
+  document.getElementById('settingsDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('settingsDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+}
+
+function brandFront(big){
+  if(activeCard==='visa') return `<div style="font-family:'Inter',sans-serif;font-weight:900;font-size:${big?24:17}px;color:#fff;letter-spacing:-1.5px;font-style:italic;text-shadow:0 1px 4px rgba(0,0,0,.3)">VISA</div>`;
+  const d=big?30:22,g=big?9:7;
+  return `<div style="position:relative;width:${d+g}px;height:${d}px">
+    <div style="width:${d}px;height:${d}px;border-radius:50%;background:#eb001b;position:absolute;left:0;top:0"></div>
+    <div style="width:${d}px;height:${d}px;border-radius:50%;background:#ff5f00;opacity:.88;position:absolute;left:${g}px;top:0"></div>
+    <div style="width:${d}px;height:${d}px;border-radius:50%;background:#f79e1b;position:absolute;right:0;top:0"></div>
+  </div>`;
+}
+
+function applySettings(){
+  const store   = document.getElementById('setStore').value.trim()||'Store';
+  const product = document.getElementById('setProduct').value.trim()||'Product';
+  const desc    = document.getElementById('setDesc').value.trim()||'';
+  const price   = parseFloat(document.getElementById('setAmount').value)||0;
+  const disc    = document.getElementById('setDiscount').value.trim();
+  const tax     = 0;
+  const discAmt = Math.round(price * 0.1 * 100)/100;
+  const total   = Math.round((price - discAmt + tax)*100)/100;
+
+  // Store name + logo
+  const lEl = document.getElementById('navLogo');
+  const half = Math.ceil(store.length/2);
+  lEl.innerHTML = store.slice(0,half) + `<span>${store.slice(half)}</span>`;
+  document.title = `Checkout — ${store}`;
+
+  document.getElementById('prodTitle').textContent = product;
+  document.getElementById('prodDesc').textContent = desc;
+  document.getElementById('subtotalAmt').textContent = '$'+price.toFixed(2);
+  document.getElementById('discBadge').textContent = disc||'PROMO';
+  document.getElementById('discAmt').textContent = '-$'+discAmt.toFixed(2);
+  document.getElementById('totalAmt').textContent = '$'+total.toFixed(2);
+  document.getElementById('payBtnText').textContent = 'Pay $'+total.toFixed(2);
+  document.getElementById('successAmt').textContent = '$'+total.toFixed(2);
+  document.getElementById('successProd').textContent = product;
+  document.getElementById('acceptedBadge').textContent = activeCard==='visa'?'VISA':'MASTERCARD';
+
+  document.getElementById('cBrandF').innerHTML = brandFront(true);
+  document.getElementById('cBrandB').innerHTML = brandFront(false);
+  closeDrawer();
+}
+
+// CARD INPUTS
+const numEl=document.getElementById('cardNum');
+const nameEl=document.getElementById('cardName');
+const expEl=document.getElementById('cardExp');
+const cvvEl=document.getElementById('cardCvv');
+const flipEl=document.getElementById('cardFlip');
+
+numEl.addEventListener('input',e=>{
+  let v=e.target.value.replace(/\D/g,'').slice(0,16);
+  e.target.value=v.replace(/(.{4})/g,'$1  ').trim();
+  const m=(v+'•'.repeat(16-v.length)).match(/.{4}/g)||[];
+  document.getElementById('dispNum').textContent=m.join('\u00a0\u00a0');
+});
+nameEl.addEventListener('input',e=>{
+  document.getElementById('dispName').textContent=e.target.value.toUpperCase()||'FULL NAME';
+});
+expEl.addEventListener('input',e=>{
+  let v=e.target.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>=2) v=v.slice(0,2)+' / '+v.slice(2);
+  e.target.value=v;
+  document.getElementById('dispExp').textContent=v||'MM/YY';
+});
+cvvEl.addEventListener('focus',()=>flipEl.classList.add('flipped'));
+cvvEl.addEventListener('blur', ()=>flipEl.classList.remove('flipped'));
+cvvEl.addEventListener('input',e=>{
+  let v=e.target.value.replace(/\D/g,'').slice(0,4);
+  e.target.value=v;
+  document.getElementById('dispCvv').textContent=v||'•••';
+});
+
+function shake(el){
+  el.style.borderColor='#dc2626';
+  let i=0;
+  const iv=setInterval(()=>{
+    el.style.transform=`translateX(${i%2===0?-5:5}px)`;
+    if(++i>5){clearInterval(iv);el.style.transform='';setTimeout(()=>el.style.borderColor='',600);}
+  },60);
+}
+
+function handlePay(){
+  const n=numEl.value.replace(/\s/g,'');
+  if(n.length<15){shake(numEl);numEl.focus();return;}
+  const btn=document.getElementById('payBtn');
+  btn.style.opacity='.5';btn.style.pointerEvents='none';
+  document.getElementById('payBtnText').textContent='Processing…';
+  setTimeout(()=>document.getElementById('successOverlay').classList.add('show'),1900);
+}
+
+function resetForm(){
+  document.getElementById('successOverlay').classList.remove('show');
+  [numEl,nameEl,expEl,cvvEl].forEach(e=>e.value='');
+  document.getElementById('dispNum').textContent='••••\u00a0\u00a0••••\u00a0\u00a0••••\u00a0\u00a0••••';
+  document.getElementById('dispName').textContent='FULL NAME';
+  document.getElementById('dispExp').textContent='MM/YY';
+  document.getElementById('dispCvv').textContent='•••';
+  flipEl.classList.remove('flipped');
+  const btn=document.getElementById('payBtn');
+  btn.style.opacity='1';btn.style.pointerEvents='';
+  document.getElementById('payBtnText').textContent='Pay '+document.getElementById('totalAmt').textContent;
+}
+</script>
+</body>
+</html>
